@@ -18,7 +18,7 @@ class PrioridadSeeder extends Seeder
         ];
 
         foreach ($prioridades as $p) {
-            Prioridad::create($p);
+            Prioridad::firstOrCreate(['nombre' => $p['nombre']], $p);
         }
     }
 }

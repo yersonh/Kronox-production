@@ -13,6 +13,13 @@ class PersonaSeeder extends Seeder
 {
     public function run(): void
     {
+        $password = (string) config('seed.password');
+
+        // Sin contraseña no se crean; si ya existen no se vuelven a crear
+        if (strlen($password) < 10 || User::where('email', 'carlos.rodriguez@alcaldia.gov.co')->exists()) {
+            return;
+        }
+
         $core = app(CoreApiClient::class);
 
         $planeacion = $core->obtenerDependencias()->firstWhere('nombre', 'Oficina Asesora de Planeación');
@@ -37,8 +44,7 @@ class PersonaSeeder extends Seeder
 
         $persona1Id = $resultado1['persona']['id'];
 
-        Funcionario::create([
-            'persona_id' => $persona1Id,
+        Funcionario::firstOrCreate(['persona_id' => $persona1Id], [
             'core_funcionario_id' => $resultado1['funcionario']['id'],
             'cargo' => 'Jefe de Planeación',
             'nivel_cargo_id' => $nivel['id'] ?? null,
@@ -48,7 +54,7 @@ class PersonaSeeder extends Seeder
         User::create([
             'name'              => 'Carlos Rodríguez',
             'email'             => 'carlos.rodriguez@alcaldia.gov.co',
-            'password'          => Hash::make('persona123'),
+            'password'          => Hash::make($password),
             'rol'               => 'funcionario',
             'persona_id'        => $persona1Id,
             'activo'            => true,
@@ -74,8 +80,7 @@ class PersonaSeeder extends Seeder
 
         $persona2Id = $resultado2['persona']['id'];
 
-        Contratista::create([
-            'persona_id'      => $persona2Id,
+        Contratista::firstOrCreate(['persona_id' => $persona2Id], [
             'core_contratista_id' => $resultado2['contratista']['id'],
             'dependencia_id'  => $gobierno['id'] ?? null,
             'numero_contrato' => 'CTR-2026-001',
@@ -86,7 +91,7 @@ class PersonaSeeder extends Seeder
         User::create([
             'name'              => 'María López',
             'email'             => 'maria.lopez@contrato.gov.co',
-            'password'          => Hash::make('persona123'),
+            'password'          => Hash::make($password),
             'rol'               => 'contratista',
             'persona_id'        => $persona2Id,
             'activo'            => true,

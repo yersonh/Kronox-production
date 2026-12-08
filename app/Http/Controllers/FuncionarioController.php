@@ -252,9 +252,10 @@ class FuncionarioController extends Controller
                 'rol' => $request->rol,
                 'persona_id' => $personaId,
                 'activo' => true,
-                'email_verified_at' => now(),
                 'must_change_password' => true,
             ]);
+            // No es asignable en masa: sin esto la cuenta no puede usar la aplicación
+            $user->forceFill(['email_verified_at' => now()])->save();
 
             $user->notify(new CredencialesAccesoNotification($password));
 

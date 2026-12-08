@@ -12,6 +12,15 @@ class UserSeeder extends Seeder
 {
     public function run(): void
     {
+        // Contraseña común de las cuentas iniciales; nunca se escribe en el código
+        $password = (string) config('seed.password');
+
+        if (strlen($password) < 10) {
+            $this->command?->warn('No se crearon las cuentas: defina SEED_PASSWORD con al menos 10 caracteres.');
+
+            return;
+        }
+
         $core = app(CoreApiClient::class);
 
         $despacho    = $core->obtenerDependencias()->firstWhere('nombre', 'Despacho del Alcalde');
@@ -19,7 +28,12 @@ class UserSeeder extends Seeder
         $directivo   = $core->obtenerNivelesCargo()->firstWhere('nombre', 'Directivo');
         $asistencial = $core->obtenerNivelesCargo()->firstWhere('nombre', 'Asistencial');
 
-        $crear = function (string $nombre, string $apellido, string $cedula, string $email, string $cargo, ?array $nivel, ?array $dependencia, string $password, string $rol) use ($core) {
+        $crear = function (string $nombre, string $apellido, string $cedula, string $email, string $cargo, ?array $nivel, ?array $dependencia, string $rol) use ($core, $password) {
+            // Se puede repetir: una cuenta existente no se toca
+            if (User::where('email', $email)->exists()) {
+                return;
+            }
+
             $resultado = $core->buscarOCrearFuncionario([
                 'nombres' => $nombre,
                 'apellidos' => $apellido,
@@ -34,8 +48,7 @@ class UserSeeder extends Seeder
 
             $personaId = $resultado['persona']['id'];
 
-            Funcionario::create([
-                'persona_id' => $personaId,
+            Funcionario::firstOrCreate(['persona_id' => $personaId], [
                 'core_funcionario_id' => $resultado['funcionario']['id'],
                 'cargo' => $cargo,
                 'nivel_cargo_id' => $nivel['id'] ?? null,
@@ -53,8 +66,8 @@ class UserSeeder extends Seeder
             ]);
         };
 
-        $crear('Super', 'Admin', '00000001', 'superadmin@saa.gov.co', 'Administrador del Sistema', $directivo, $despacho, 'superadmin123', 'super_admin');
-        $crear('Administrador', 'Sistema', '00000002', 'admin@saa.gov.co', 'Administrador', $directivo, $general, 'admin123', 'admin');
-        $crear('Digitador', 'Sistema', '00000003', 'digitador@saa.gov.co', 'Digitador', $asistencial, $general, 'digitador123', 'digitador');
+        $crear('Super', 'Admin', '00000001', 'superadmin@saa.gov.co', 'Administrador del Sistema', $directivo, $despacho, 'super_admin');
+        $crear('Administrador', 'Sistema', '00000002', 'admin@saa.gov.co', 'Administrador', $directivo, $general, 'admin');
+        $crear('Digitador', 'Sistema', '00000003', 'digitador@saa.gov.co', 'Digitador', $asistencial, $general, 'digitador');
     }
 }

@@ -19,7 +19,7 @@ class TipoEventoSeeder extends Seeder
         ];
 
         foreach ($tipos as $tipo) {
-            TipoEvento::create($tipo);
+            TipoEvento::firstOrCreate($tipo);
         }
     }
 }
