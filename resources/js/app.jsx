@@ -1,7 +1,6 @@
 import '@vitejs/plugin-react/preamble';
 import './bootstrap';
 import '../css/app.css';
-import AvisoDemo from './components/AvisoDemo';
 import { createRoot } from 'react-dom/client';
 import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
@@ -115,7 +114,6 @@ function App() {
                 <Route path="/gestion-contratos" element={<PrivateRoute><GestionContratos /></PrivateRoute>} />
             </Routes>
         </BrowserRouter>
-        <AvisoDemo />
         </>
     );
 }

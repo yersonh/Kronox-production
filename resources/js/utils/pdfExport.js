@@ -1,5 +1,4 @@
 import { jsPDF } from 'jspdf';
-import { marcarDemo } from './marcaDemo';
 import 'jspdf/dist/polyfills.es.js';
 import api from '../api/axios';
 
@@ -663,6 +662,5 @@ export async function exportarAuxiliarInforme(datos, desde, hasta) {
         );
     }
 
-    marcarDemo(doc);
     doc.save(`auxiliar-informe-${contratista.nombre?.replace(/\s+/g, '-') ?? 'contratista'}-${new Date().toISOString().split('T')[0]}.pdf`);
 }

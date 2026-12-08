@@ -36,7 +36,6 @@ function periodoLabel(tipo, anio, mes, semestre) {
     return '';
 }
 import jsPDF from 'jspdf';
-import { marcarDemo } from '../../utils/marcaDemo';
 import autoTable from 'jspdf-autotable';
 import { fetchEntidadPublica } from '../../utils/pdfExport';
 
@@ -302,7 +301,6 @@ export default function Auditoria() {
             );
         }
 
-        marcarDemo(doc);
         doc.save(`auditoria_eventos_${new Date().toISOString().slice(0, 10)}.pdf`);
     };
 

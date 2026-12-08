@@ -3,9 +3,6 @@ FROM node:22-alpine AS node-builder
 WORKDIR /app
 ARG VITE_MAPTILER_KEY
 ENV VITE_MAPTILER_KEY=$VITE_MAPTILER_KEY
-# true = aviso de demostración
-ARG VITE_DEMO_MODE
-ENV VITE_DEMO_MODE=$VITE_DEMO_MODE
 COPY package*.json ./
 RUN npm ci
 COPY . .
