@@ -15,6 +15,7 @@ use App\Notifications\CredencialesAccesoNotification;
 use App\Rules\ArchivoPdf;
 use App\Services\CoreApiClient;
 use App\Services\FotoService;
+use App\Services\MinutaService;
 use App\Services\PdfApiService;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Request;
@@ -435,9 +436,12 @@ class ContratistaController extends Controller
             );
         }
 
-        $this->extraerDatosMinuta($contratista, $rutaNueva, $archivo->getClientOriginalName());
+        $aviso = app(MinutaService::class)->completarContrato($contratista, $rutaNueva, $archivo->getClientOriginalName());
 
-        return response()->json($this->conDatosCore($contratista->fresh()));
+        $respuesta = $this->conDatosCore($contratista->fresh());
+        $respuesta->setAttribute('aviso', $aviso);
+
+        return response()->json($respuesta);
     }
 
     public function subirDocumento(Request $request, Contratista $contratista, string $tipo)
@@ -727,7 +731,17 @@ class ContratistaController extends Controller
             ? app(CoreApiClient::class)->obtenerContratista($contratista->core_contratista_id)
             : null;
 
-        return response()->json($detalle['renovaciones'] ?? []);
+        $renovaciones = collect($detalle['renovaciones'] ?? []);
+
+        // El Core guarda el id del usuario de Kronox; la vista necesita su nombre
+        $usuarios = User::whereIn('id', $renovaciones->pluck('renovado_por')->filter()->all())->pluck('name', 'id');
+
+        return response()->json($renovaciones->map(function ($r) use ($usuarios) {
+            $id = $r['renovado_por'] ?? null;
+            $r['renovado_por'] = isset($usuarios[$id]) ? ['id' => $id, 'name' => $usuarios[$id]] : null;
+
+            return $r;
+        })->values());
     }
 
     public function asignarLider(Request $request, Contratista $contratista)
@@ -784,42 +798,6 @@ class ContratistaController extends Controller
             }
         } catch (\Exception) {
             // Fallo silencioso
-        }
-    }
-
-    private function extraerDatosMinuta(Contratista $contratista, string $ruta, string $nombre): void
-    {
-        try {
-            $analisis = app(PdfApiService::class)->analyzeMinuta($ruta, $nombre);
-
-            if (! $analisis || ! ($analisis['success'] ?? false)) {
-                \Log::warning("extraerDatosMinuta: sin resultado para contratista {$contratista->id} — ".($analisis['error'] ?? 'null'));
-
-                return;
-            }
-
-            $updates = [];
-            if (! empty($analisis['valor'])) {
-                $updates['valor_contrato'] = $analisis['valor'];
-            }
-            if (! empty($analisis['duracion'])) {
-                $updates['duracion_contrato'] = $analisis['duracion'];
-            }
-            if (! empty($analisis['fecha_suscripcion'])) {
-                $updates['fecha_suscripcion'] = $analisis['fecha_suscripcion'];
-            }
-            if (! empty($analisis['numero_contrato'])) {
-                $updates['numero_contrato'] = $analisis['numero_contrato'];
-            }
-            if (! empty($analisis['objeto'])) {
-                $updates['objeto_contrato'] = $analisis['objeto'];
-            }
-
-            if ($updates) {
-                $contratista->update($updates);
-            }
-        } catch (\Exception $e) {
-            \Log::error("extraerDatosMinuta error para contratista {$contratista->id}: ".$e->getMessage());
         }
     }
 

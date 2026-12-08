@@ -102,8 +102,9 @@ export default function Perfil() {
     const upload = async (key, formData, endpoint) => {
         setUploading(u => ({ ...u, [key]: true }));
         try {
-            await api.post(endpoint, formData, { headers: { 'Content-Type': 'multipart/form-data' } });
+            const res = await api.post(endpoint, formData, { headers: { 'Content-Type': 'multipart/form-data' } });
             await fetchPerfil();
+            if (res.data?.aviso) alert(res.data.aviso);
         } catch (err) {
             alert(err.response?.data?.message ?? 'Error al subir archivo');
         } finally {

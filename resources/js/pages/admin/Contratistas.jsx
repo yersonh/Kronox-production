@@ -455,7 +455,8 @@ export default function Contratistas() {
             if (minutaFormFile && id) {
                 const fd = new FormData();
                 fd.append('minuta_pdf', minutaFormFile);
-                await api.post(`/contratistas/${id}/minuta`, fd, { headers: { 'Content-Type': undefined } });
+                const resMinuta = await api.post(`/contratistas/${id}/minuta`, fd, { headers: { 'Content-Type': undefined } });
+                if (resMinuta.data?.aviso) setAvisoPostGuardado(resMinuta.data.aviso);
             }
             for (const { key, endpoint } of DOCS_CONFIG) {
                 if (documentosForm[key] && id) {
@@ -717,6 +718,7 @@ export default function Contratistas() {
             fd.append('minuta_pdf', file);
             const res = await api.post(`/contratistas/${modalDocumentos.contratista.id}/minuta`, fd, { headers: { 'Content-Type': undefined } });
             setModalDocumentos(prev => ({ ...prev, contratista: res.data }));
+            if (res.data.aviso) setErrorDocModal(prev => ({ ...prev, [key]: res.data.aviso }));
             fetchContratistas();
         } catch (err) {
             setErrorDocModal(prev => ({ ...prev, [key]: err.response?.data?.message || 'Error al subir' }));
@@ -834,7 +836,8 @@ export default function Contratistas() {
                 const fd = new FormData();
                 fd.append('minuta_pdf', minutaRenovar);
                 if (renovacionId) fd.append('renovacion_id', renovacionId);
-                await api.post(`/contratistas/${id}/minuta`, fd, { headers: { 'Content-Type': undefined } });
+                const resMinuta = await api.post(`/contratistas/${id}/minuta`, fd, { headers: { 'Content-Type': undefined } });
+                if (resMinuta.data?.aviso) setAvisoPostGuardado(resMinuta.data.aviso);
             }
             if (actaInicioRenovar) {
                 const fd = new FormData();

@@ -95,11 +95,13 @@ export default function GestionContratos() {
             const id = modalRenovar.contratista.id;
             const res = await api.patch(`/contratistas/${id}/renovar`, formRenovar);
             const renovacionId = res.data.renovacion?.id;
+            let avisoMinuta = null;
             if (minutaRenovar) {
                 const fd = new FormData();
                 fd.append('minuta_pdf', minutaRenovar);
                 if (renovacionId) fd.append('renovacion_id', renovacionId);
-                await api.post(`/contratistas/${id}/minuta`, fd, { headers: { 'Content-Type': undefined } });
+                const resMinuta = await api.post(`/contratistas/${id}/minuta`, fd, { headers: { 'Content-Type': undefined } });
+                avisoMinuta = resMinuta.data?.aviso;
             }
             if (actaInicioRenovar) {
                 const fd = new FormData();
@@ -108,6 +110,7 @@ export default function GestionContratos() {
                 await api.post(`/contratistas/${id}/documentos/acta-inicio`, fd, { headers: { 'Content-Type': undefined } });
             }
             cerrarRenovar(); fetchContratistas();
+            if (avisoMinuta) alert(avisoMinuta);
         } catch (err) {
             const errs = err.response?.data?.errors;
             setErrorRenovar(errs ? Object.values(errs)[0]?.[0] : err.response?.data?.message || 'Error al renovar');

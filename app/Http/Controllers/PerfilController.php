@@ -9,6 +9,7 @@ use App\Models\Obligacion;
 use App\Rules\ArchivoPdf;
 use App\Services\CoreApiClient;
 use App\Services\FotoService;
+use App\Services\MinutaService;
 use App\Services\PdfApiService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -159,11 +160,13 @@ class PerfilController extends Controller
             'fecha_carga_pdf' => now(),
         ]);
 
-        if ($tipo === 'contratista') {
-            $this->extraerDatosMinuta($model, $rutaNueva, $archivo->getClientOriginalName());
-        }
+        $aviso = $tipo === 'contratista'
+            ? app(MinutaService::class)->completarContrato($model, $rutaNueva, $archivo->getClientOriginalName())
+            : null;
 
-        return $this->show($request);
+        $respuesta = $this->show($request);
+
+        return response()->json($respuesta->getData(true) + ['aviso' => $aviso], $respuesta->status());
     }
 
     public function descargarMinuta(Request $request)
@@ -373,39 +376,6 @@ class PerfilController extends Controller
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'attachment; filename="'.addslashes($nombre).'"',
         ]);
-    }
-
-    protected function extraerDatosMinuta(Contratista $contratista, string $ruta, string $nombre): void
-    {
-        try {
-            $analisis = app(PdfApiService::class)->analyzeMinuta($ruta, $nombre);
-            if (! $analisis || ! ($analisis['success'] ?? false)) {
-                \Log::warning("extraerDatosMinuta (perfil): sin resultado para contratista {$contratista->id} — " . ($analisis['error'] ?? 'null'));
-                return;
-            }
-            $updates = [];
-            if (! empty($analisis['valor'])) {
-                $updates['valor_contrato'] = $analisis['valor'];
-            }
-            if (! empty($analisis['duracion'])) {
-                $updates['duracion_contrato'] = $analisis['duracion'];
-            }
-            if (! empty($analisis['fecha_suscripcion'])) {
-                $updates['fecha_suscripcion'] = $analisis['fecha_suscripcion'];
-            }
-            // Siempre sobrescribir: la minuta es la fuente de verdad del contrato
-            if (! empty($analisis['numero_contrato'])) {
-                $updates['numero_contrato'] = $analisis['numero_contrato'];
-            }
-            if (! empty($analisis['objeto'])) {
-                $updates['objeto_contrato'] = $analisis['objeto'];
-            }
-            if ($updates) {
-                $contratista->update($updates);
-            }
-        } catch (\Exception $e) {
-            \Log::error("extraerDatosMinuta (perfil) error para contratista {$contratista->id}: " . $e->getMessage());
-        }
     }
 
     protected function extraerDatosSupervisor(Contratista $contratista, string $ruta, string $nombre): void
